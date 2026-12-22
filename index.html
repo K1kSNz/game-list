@@ -1,0 +1,2361 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <script>window.__GAS_API__="https://script.google.com/macros/s/AKfycbxN2jOhQyCuoYKWKnj-m3Id9E6MW3wtHKQsnQrxI4E8Wcz2Xn1sDnFIfHZ6CGEm26a5/exec";</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181818">
+  <title>во что мы играли — список игр</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23181818'/%3E%3Ctext x='4' y='22' font-family='monospace' font-size='16' fill='%23dcdcdc'%3E%3E_%3C/text%3E%3C/svg%3E">
+  <style>
+/* «во что мы играли» — серая терминальная тема */
+
+:root {
+  --bg: #181818;
+  --panel: #1d1d1d;
+  --panel-2: #232323;
+  --bg-hover: #252525;
+  --fg: #dcdcdc;
+  --fg-dim: #9c9c9c;
+  --fg-faint: #6b6b6b;
+  --line: #383838;
+  --line-soft: #2b2b2b;
+  --line-strong: #555555;
+  --red: #e06c6c;
+  --mono: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas, "DejaVu Sans Mono", "Liberation Mono", Menlo, "Courier New", monospace;
+}
+
+* {
+  box-sizing: border-box;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+[hidden] { display: none !important; }
+
+html {
+  color-scheme: dark;
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* тёмный фон и запрет горизонтального «отскока»: в Google-версии страница
+     живёт в iframe, и без этого при свайпе вбок просвечивал белый фон */
+  overflow-x: clip;
+  overscroll-behavior: none;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.5 var(--mono);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  overscroll-behavior: none;
+}
+
+::selection { background: var(--fg); color: #181818; }
+
+button, input, select { font: inherit; color: inherit; }
+
+* { scrollbar-color: var(--line-strong) #1a1a1a; scrollbar-width: thin; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes rowFlash { 50% { background-color: #3a3a3a; } }
+
+/* ------------------------------- Шапка ----------------------------- */
+
+.hero {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 22px 28px 0;
+}
+
+/* ------------------------------ Поиск ------------------------------ */
+
+.search-wrap { position: relative; margin-top: 0; z-index: 40; }
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 14px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  transition: background 0.1s, border-color 0.1s;
+}
+.search-box:focus-within { background: #202020; border-color: var(--fg); }
+.search-box.loading { border-color: var(--fg-dim); }
+
+.search-prompt {
+  flex-shrink: 0;
+  color: var(--fg-dim);
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1;
+}
+
+#search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 15px;
+  color: var(--fg);
+  caret-color: var(--fg);
+}
+#search-input::placeholder { color: var(--fg-dim); opacity: 0.75; }
+
+.search-hint {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--fg-dim);
+  white-space: nowrap;
+}
+
+.search-spinner { flex-shrink: 0; font-size: 12px; color: var(--fg-dim); white-space: nowrap; }
+.search-spinner::before {
+  content: "[загрузка]";
+  animation: blink 0.7s steps(1) infinite;
+}
+
+.search-results {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0; right: 0;
+  z-index: 40;
+  max-height: 470px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+}
+
+.result-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 7px 12px;
+  border: none;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--panel);
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+}
+.result-item:last-child { border-bottom: none; }
+.result-item:hover { background: var(--bg-hover); }
+.result-item.active { background: var(--fg); color: #181818; }
+.result-item.already { color: var(--fg-dim); }
+
+.result-cover {
+  flex-shrink: 0;
+  width: 56px; aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+  display: grid; place-items: center;
+  position: relative;
+}
+.result-cover::after {
+  content: "нет";
+  position: absolute;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+.result-cover img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
+.result-cover.fit-contain img { object-fit: contain; }
+.result-cover.fallback img { object-fit: contain; }
+.result-cover.broken img { display: none; }
+.result-item.active .result-cover { border-color: #181818; }
+
+.result-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.result-name { font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.result-meta { font-size: 12px; color: var(--fg-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.result-add { flex-shrink: 0; font-size: 12.5px; font-weight: 700; color: var(--fg); white-space: nowrap; }
+.result-item.already .result-add { color: var(--fg-dim); font-weight: 400; }
+.result-item.active .result-meta,
+.result-item.active .result-add { color: #181818; }
+
+.search-msg { padding: 14px 12px; font-size: 13px; color: var(--fg-dim); }
+.search-msg.error { color: var(--red); }
+
+/* ----------------------------- Основное ---------------------------- */
+
+main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border: none;
+  border-right: 1px solid var(--line-soft);
+  background: transparent;
+  color: var(--fg-dim);
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.1s, background 0.1s;
+}
+.tab:last-child { border-right: none; }
+.tab:hover { color: var(--fg); }
+.tab .count { font-size: 12px; opacity: 0.7; }
+.tab.active { background: var(--fg); color: #181818; }
+.tab.active .count { color: #181818; opacity: 0.75; }
+
+.toolbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  justify-content: flex-end;
+  min-width: 240px;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  height: 36px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.stat-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  color: var(--fg-dim);
+  white-space: nowrap;
+  border-right: 1px solid var(--line-soft);
+}
+.stat-chip:last-child { border-right: none; }
+.stat-chip b { color: var(--fg); font-weight: 700; }
+
+.field {
+  height: 36px;
+  padding: 0 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.1s;
+}
+.field::placeholder { color: var(--fg-dim); opacity: 0.75; }
+.field:hover { border-color: var(--line-strong); }
+.field:focus { border-color: var(--fg); }
+#filter-input { width: 190px; max-width: 100%; }
+.select { cursor: pointer; }
+.select option { background: var(--panel); color: var(--fg); }
+
+/* ------------------------------ Таблица ---------------------------- */
+
+.table-card {
+  margin-top: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.table-scroll { overflow-x: auto; }
+
+table { width: 100%; min-width: 1120px; border-collapse: collapse; font-size: 13.5px; }
+
+thead th {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+  background: transparent;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 10px 12px;
+  background: transparent;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: middle;
+  transition: background 0.1s;
+}
+tbody tr:last-child td { border-bottom: none; }
+tbody tr.game-row:hover td { background: var(--bg-hover); }
+tbody tr.game-row.flash td { animation: rowFlash 0.5s steps(1) 3; }
+
+.col-game { min-width: 430px; }
+.game-cell { display: flex; align-items: center; gap: 16px; }
+
+.cover-btn { padding: 0; border: none; background: none; cursor: pointer; flex-shrink: 0; }
+.cover-wrap {
+  position: relative;
+  display: block;
+  width: 108px;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+  transition: border-color 0.1s;
+}
+.cover-wrap::after {
+  content: "no poster";
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--fg-faint);
+}
+.cover-wrap img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
+.cover-wrap.fit-contain img { object-fit: contain; }
+.cover-wrap.fallback img { object-fit: contain; }
+.cover-wrap.broken img { display: none; }
+.cover-btn:hover .cover-wrap,
+.cover-btn:focus-visible .cover-wrap { border-color: var(--fg); }
+
+.game-info { min-width: 0; }
+.game-title {
+  padding: 0; border: none; background: none;
+  color: var(--fg);
+  font-weight: 700; font-size: 14.5px; line-height: 1.3;
+  text-align: left; cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.1s;
+}
+.game-title:hover { text-decoration-color: var(--fg); }
+.game-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 5px; max-width: 270px; }
+.game-dev { font-size: 12px; color: var(--fg-dim); }
+.game-src {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--fg-dim);
+  white-space: nowrap;
+}
+.game-src::before { content: "["; color: var(--fg-faint); }
+.game-src::after { content: "]"; color: var(--fg-faint); }
+
+.genres { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.genre-chip { font-size: 11.5px; color: var(--fg-dim); white-space: nowrap; }
+.genre-chip::before { content: "["; color: var(--fg-faint); }
+.genre-chip::after { content: "]"; color: var(--fg-faint); }
+
+.col-release { font-size: 12.5px; color: var(--fg-dim); max-width: 108px; min-width: 96px; }
+
+.muted { color: var(--fg-faint); }
+
+.meta-badge {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.meta-badge::before { content: "["; color: var(--fg-faint); }
+.meta-badge::after { content: "]"; color: var(--fg-faint); }
+.meta-badge.bad { color: var(--red); }
+
+.col-rating { white-space: nowrap; }
+.rating-box { display: inline-flex; align-items: center; gap: 5px; }
+.rating-input {
+  width: 56px;
+  height: 30px;
+  padding: 0 4px;
+  text-align: center;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  appearance: textfield;
+  -moz-appearance: textfield;
+  transition: border-color 0.1s, background 0.1s;
+}
+.rating-input::-webkit-outer-spin-button,
+.rating-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.rating-input::placeholder { color: var(--fg-faint); }
+.rating-input:hover { border-color: var(--line-strong); }
+.rating-input:focus { border-color: var(--fg); background: #282828; }
+.rating-max { font-size: 12px; color: var(--fg-dim); }
+
+.status-select {
+  padding: 4px 6px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  font-size: 12.5px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.1s;
+}
+.status-select:hover { border-color: var(--line-strong); }
+.status-select:focus { border-color: var(--fg); }
+.status-select option { background: var(--panel); color: var(--fg); }
+
+.col-note-th, .col-note { width: 210px; }
+.note-input {
+  width: 100%;
+  min-width: 160px;
+  padding: 6px 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  font-size: 13px;
+  outline: none;
+  caret-color: var(--fg);
+  transition: border-color 0.1s, background 0.1s;
+}
+.note-input::placeholder { color: var(--fg-dim); opacity: 0.65; }
+.note-input:hover { border-color: var(--line-strong); }
+.note-input:focus { border-color: var(--fg); background: #282828; }
+.note-input.dirty { border-color: var(--fg-dim); }
+
+.col-actions { white-space: nowrap; text-align: right; }
+.text-btn {
+  margin-left: 10px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--fg-dim);
+  font-size: 12.5px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.1s;
+}
+.text-btn:hover { color: var(--fg); text-decoration: underline; }
+.text-btn.danger:hover { color: var(--red); }
+
+/* Пустое состояние */
+.empty-cell { padding: 0 !important; }
+.empty { padding: 60px 20px; text-align: center; }
+.empty-icon {
+  margin-bottom: 14px;
+  font-size: 22px;
+  letter-spacing: 0.12em;
+  color: var(--fg-dim);
+}
+.empty h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.empty p {
+  margin: 0 auto;
+  max-width: 520px;
+  color: var(--fg-dim);
+  font-size: 13px;
+}
+.empty .btn { margin-top: 18px; }
+
+.footnote {
+  margin: 14px 2px 40px;
+  font-size: 12px;
+  color: var(--fg-faint);
+}
+.footnote code { color: var(--fg-dim); }
+.link-btn {
+  margin-left: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--fg-dim);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.link-btn:hover { color: var(--fg); }
+
+/* ------------------------------ Кнопки ----------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--fg);
+  background: transparent;
+  color: var(--fg);
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.1s, color 0.1s, border-color 0.1s;
+}
+.btn.primary { background: var(--fg); color: #181818; }
+.btn.primary:hover { background: transparent; color: var(--fg); }
+.btn.danger { border-color: var(--red); color: var(--red); }
+.btn.danger:hover { background: var(--red); color: #181818; }
+.btn.ghost { border-color: var(--line-strong); color: var(--fg-dim); }
+.btn.ghost:hover { border-color: var(--fg); color: var(--fg); }
+
+/* ------------------------- Экран входа по PIN ---------------------- */
+
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg);
+}
+
+.lock-card {
+  width: 100%;
+  max-width: 430px;
+  padding: 26px 24px 22px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+}
+
+.lock-title { font-size: 18px; font-weight: 700; }
+.lock-sub { margin-top: 6px; font-size: 12px; color: var(--fg-dim); }
+
+.lock-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+}
+.lock-row:focus-within { border-color: var(--fg); }
+.lock-row .search-prompt { color: var(--fg); font-weight: 700; }
+.lock-row input {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  padding: 8px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 16px;
+  letter-spacing: 0.18em;
+}
+.lock-row input::placeholder { color: var(--fg-faint); font-size: 13px; letter-spacing: normal; }
+.lock-btn { padding: 7px 14px; }
+.lock-card.loading .lock-btn { opacity: 0.55; pointer-events: none; }
+
+.lock-error {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--red);
+}
+.lock-error::before { content: "! "; }
+
+/* ------------------------------ Тосты ------------------------------ */
+
+.toast-wrap {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(92vw, 560px);
+  pointer-events: none;
+}
+.toast {
+  max-width: 100%;
+  padding: 8px 14px;
+  background: #202020;
+  border: 1px solid var(--line-strong);
+  color: var(--fg);
+  font-size: 13px;
+  transition: opacity 0.2s;
+}
+.toast::before { content: "> "; color: var(--fg-dim); }
+.toast.error { border-color: var(--red); color: var(--red); }
+.toast.error::before { content: "! "; color: var(--red); }
+.toast.out { opacity: 0; }
+
+/* ------------------------------ Модалка ---------------------------- */
+
+body.modal-open { overflow: hidden; }
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  padding: 28px 16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.modal-card {
+  position: relative;
+  width: min(900px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  color: var(--fg);
+}
+
+.modal-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.modal-poster {
+  flex-shrink: 0;
+  width: 190px;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.modal-poster::after {
+  content: "no poster";
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--fg-faint);
+}
+.modal-poster img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
+.modal-poster.fit-contain img,
+.modal-poster.fallback img { object-fit: contain; }
+.modal-poster.broken img { display: none; }
+
+.modal-main { flex: 1; min-width: 0; }
+
+.modal-close {
+  position: absolute;
+  top: 10px; right: 10px;
+  z-index: 2;
+  padding: 2px 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-strong);
+  color: var(--fg);
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background 0.1s, color 0.1s;
+}
+.modal-close:hover { background: var(--fg); color: #181818; }
+
+.modal-body { padding: 20px 22px 22px; }
+
+.modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-right: 36px; }
+.modal-head h2 {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--fg);
+}
+.modal-sub { margin: 6px 0 0; font-size: 12.5px; color: var(--fg-dim); }
+
+.modal-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--fg-dim);
+}
+.modal-tag { white-space: nowrap; }
+.modal-tag.genre { color: var(--fg); }
+.modal-tag.genre::before { content: "["; color: var(--fg-faint); }
+.modal-tag.genre::after { content: "]"; color: var(--fg-faint); }
+
+.modal-desc {
+  margin-top: 14px;
+  color: var(--fg);
+  font-size: 13.5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.modal-desc p { margin: 0 0 10px; }
+.modal-desc p:last-child { margin-bottom: 0; }
+.modal-desc img { max-width: 100%; border: 1px solid var(--line); }
+.modal-desc a { color: var(--fg); }
+.modal-desc h1, .modal-desc h2, .modal-desc h3 { font-size: 15px; margin: 14px 0 8px; }
+
+.modal-more { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.modal-more summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg);
+  user-select: none;
+}
+.modal-more summary::-webkit-details-marker { display: none; }
+.modal-more summary::before { content: "[+] "; color: var(--fg-dim); }
+.modal-more[open] summary::before { content: "[-] "; }
+.modal-more .modal-desc { margin-top: 12px; }
+
+.modal-shots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 16px; }
+.modal-shots button {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  cursor: zoom-in;
+  transition: border-color 0.1s;
+}
+.modal-shots button:hover { border-color: var(--fg); }
+.modal-shots img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.modal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+.shot-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.92);
+  cursor: zoom-out;
+}
+.shot-overlay img { max-width: 100%; max-height: 100%; border: 1px solid var(--line-strong); }
+
+/* ---------------------------- Адаптивность -------------------------- */
+
+/* Узкие окна и планшеты: вместо широкой таблицы со скроллом — карточки игр */
+@media (max-width: 1180px) {
+  /* На телефоне/планшете прокручивается не сама страница, а .page-scroll:
+     документ внутри iframe Google остаётся неподвижным, и при свайпах
+     наружу не уходит прокрутка к обёртке (иначе всё «плыло» и по краям
+     появлялись белые полосы). */
+  html, body { height: 100%; overflow: hidden; }
+  body { min-height: 0; }
+  .page-scroll {
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    background: var(--bg);
+  }
+  html, body { touch-action: pan-y; }
+  body.modal-open .page-scroll { overflow: hidden; }
+
+  /* iframe Google шире экрана (плашка не даёт обёртке сжаться) — режем лишнее справа */
+  html.gas-narrow .page-scroll,
+  html.gas-narrow .lock-screen,
+  html.gas-narrow .modal-overlay,
+  html.gas-narrow .shot-overlay {
+    width: var(--visible-w, 100%);
+    right: auto;
+  }
+  html.gas-narrow .toast-wrap { left: calc(var(--visible-w, 100vw) / 2); }
+
+  .table-card { background: transparent; border: none; overflow: visible; }
+  .table-scroll { overflow: visible; }
+
+  #games-table { display: block; width: 100%; min-width: 0; }
+  #games-table thead { display: none; }
+  #games-table tbody { display: flex; flex-direction: column; gap: 10px; }
+  #games-table tbody > tr { display: block; }
+  #games-table tbody tr.game-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "game game"
+      "release meta"
+      "rating status"
+      "note note"
+      "actions actions";
+    align-items: center;
+    gap: 8px 10px;
+    padding: 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  #games-table tbody tr.game-row > td {
+    padding: 0;
+    border: none;
+    background: transparent;
+  }
+  #games-table tbody tr.game-row:hover > td { background: transparent; }
+  #games-table tbody tr.game-row.flash td { animation: none; }
+  #games-table tbody tr.game-row.flash { animation: rowFlash 0.5s steps(1) 3; }
+
+  #games-table tbody tr:not(.game-row) { background: var(--panel); border: 1px solid var(--line); }
+
+  .col-game { grid-area: game; min-width: 0; }
+  .game-cell { gap: 12px; align-items: center; }
+  .cover-wrap { width: 92px; }
+  .game-info { flex: 1; min-width: 0; }
+  .game-title { font-size: 15px; overflow-wrap: anywhere; }
+  .game-sub { max-width: none; margin-top: 6px; }
+
+  .col-release {
+    grid-area: release;
+    display: block;
+    min-width: 0;
+    max-width: none;
+    white-space: nowrap;
+    font-size: 11.5px;
+    color: var(--fg-dim);
+  }
+  .col-release::before {
+    content: "выход: ";
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+  }
+
+  .col-meta {
+    grid-area: meta;
+    justify-self: end;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .col-meta::before {
+    content: "metacritic ";
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+  }
+
+  .col-rating {
+    grid-area: rating;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .col-rating::before {
+    content: "оценка";
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+  }
+  .rating-input { width: 54px; height: 36px; font-size: 15px; }
+  .rating-max { font-size: 12.5px; }
+
+  .col-status {
+    grid-area: status;
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .col-status::before {
+    content: "статус";
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+  }
+  .status-select { height: 36px; padding: 0 6px; font-size: 13px; }
+
+  .col-note { grid-area: note; min-width: 0; width: auto; }
+  .note-input { min-width: 0; width: 100%; height: 36px; padding: 0 9px; font-size: 14px; }
+
+  .col-actions {
+    grid-area: actions;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 18px;
+    min-height: 22px;
+  }
+  .col-actions .text-btn { margin-left: 0; padding: 4px 0; font-size: 13px; }
+}
+
+/* На планшетах и небольших ноутбуках — две карточки в ряд */
+@media (min-width: 760px) and (max-width: 1180px) {
+  #games-table tbody {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  #games-table tbody tr:not(.game-row) { grid-column: 1 / -1; }
+}
+
+@media (max-width: 900px) {
+  .hero { padding: 16px 16px 0; }
+  main { padding: 0 16px; }
+  .search-hint { display: none; }
+  #filter-input { flex: 1; width: auto; }
+  .modal-shots { grid-template-columns: repeat(2, 1fr); }
+  .modal-body { padding: 16px 14px 18px; }
+  .modal-head h2 { font-size: 18px; }
+}
+
+@media (max-width: 560px) {
+  .stats { width: 100%; height: auto; }
+  .stat-chip { flex: 1; justify-content: center; text-align: center; padding: 6px 6px; }
+  .tabs { width: 100%; }
+  .tab { flex: 1; justify-content: center; padding: 7px 6px; font-size: 12.5px; }
+  .search-box { height: 46px; padding: 0 12px; }
+  #search-input { font-size: 15px; }
+  .search-results { max-height: min(470px, 62vh); }
+  .result-cover { width: 48px; }
+  .result-item { gap: 10px; padding: 6px 10px; }
+  .result-add { font-size: 12px; }
+  .toolbar-right { gap: 6px; }
+  #filter-input { padding: 0 8px; }
+  .select { padding: 0 6px; }
+  #games-table tbody tr.game-row { padding: 10px; gap: 8px; }
+  .cover-wrap { width: 84px; }
+  .modal-overlay { padding: 12px 8px; }
+  .modal-shots { grid-template-columns: 1fr; }
+
+  /* Карточка игры на телефоне: постер с названием и тегами сверху,
+     описание — на всю ширину под ними */
+  .modal-top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 0;
+    align-items: start;
+  }
+  .modal-poster { grid-column: 1; grid-row: 1 / span 2; width: 100px; }
+  .modal-main { display: contents; }
+  .modal-head {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding-right: 30px;
+  }
+  .modal-head h2 { font-size: 17px; overflow-wrap: anywhere; }
+  .modal-sub { margin-top: 0; font-size: 12px; }
+  .modal-tags { grid-column: 2; grid-row: 2; margin-top: 10px; gap: 3px 10px; font-size: 12px; }
+  .modal-desc { grid-column: 1 / -1; grid-row: 3; margin-top: 14px; }
+  .modal-close { top: 7px; right: 7px; }
+}
+
+@media (max-width: 380px) {
+  .tab { padding: 7px 4px; font-size: 12px; }
+  .col-status::before { display: none; }
+  .rating-input { width: 48px; }
+  .col-actions .text-btn { padding: 6px 0; }
+  .modal-poster { width: 88px; }
+}
+
+@media (max-width: 340px) {
+  .col-rating::before { display: none; }
+  .col-release::before { content: "выход "; }
+  .col-meta::before { content: "mc "; }
+  .rating-input { width: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+  </style>
+</head>
+<body>
+
+  <div class="page-scroll" id="page-scroll">
+
+  <header class="hero">
+    <div class="search-wrap">
+      <div class="search-box" id="search-box">
+        <span class="search-prompt" aria-hidden="true">&gt;</span>
+        <input id="search-input" type="text" placeholder="найти игру: steam, epic games, википедия…" autocomplete="off" spellcheck="false" maxlength="100" aria-label="Поиск игры в Steam, Epic Games и Википедии">
+        <span class="search-hint">[enter] добавить</span>
+        <span class="search-spinner" id="search-spinner" hidden aria-hidden="true"></span>
+      </div>
+      <div class="search-results" id="search-results" hidden role="listbox" aria-label="Результаты поиска"></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="toolbar">
+      <div class="tabs" id="status-tabs" role="tablist" aria-label="Фильтр по статусу"></div>
+      <div class="toolbar-right">
+        <div class="stats" id="stats" aria-live="polite"></div>
+        <input id="filter-input" class="field" type="text" placeholder="фильтр по названию…" autocomplete="off" aria-label="Фильтр списка по названию">
+        <select id="sort-select" class="field select" aria-label="Сортировка">
+          <option value="added_desc">сначала новые</option>
+          <option value="added_asc">сначала старые</option>
+          <option value="name">по названию а–я</option>
+          <option value="rating">по нашей оценке</option>
+          <option value="meta">по metacritic</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="table-card">
+      <div class="table-scroll">
+        <table id="games-table">
+          <thead>
+            <tr>
+              <th>игра</th>
+              <th class="col-release">выход</th>
+              <th class="col-meta" title="оценка Metacritic">mc</th>
+              <th class="col-rating">наша оценка</th>
+              <th class="col-status">статус</th>
+              <th class="col-note-th">заметка</th>
+              <th class="col-actions"><span class="sr-only">действия</span></th>
+            </tr>
+          </thead>
+          <tbody id="games-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="footnote" id="footnote"><span id="footnote-text">// обложки, жанры, оценки metacritic и описания — из steam, epic games и википедии. список хранится в <code>data.json</code> рядом с сервером.</span> <button type="button" id="share-link" class="link-btn" hidden>скопировать ссылку для друга</button></p>
+  </main>
+
+  </div>
+
+  <div class="lock-screen" id="lock-screen" hidden>
+    <form class="lock-card" id="lock-form" autocomplete="off" novalidate>
+      <div class="lock-title">во что мы играли</div>
+      <p class="lock-sub">// общий список игр · доступ по пин-коду</p>
+      <div class="lock-row">
+        <span class="search-prompt" aria-hidden="true">&gt;</span>
+        <input id="lock-input" type="password" inputmode="numeric" maxlength="12" placeholder="пин-код" aria-label="Пин-код" autocomplete="off">
+        <button type="submit" class="btn primary lock-btn">войти</button>
+      </div>
+      <p class="lock-error" id="lock-error" role="alert" hidden></p>
+    </form>
+  </div>
+
+  <div class="toast-wrap" id="toasts" aria-live="polite"></div>
+
+  <div class="modal-overlay" id="modal" hidden></div>
+
+  <script>
+/* «Во что мы играли» — клиентская логика */
+(() => {
+  'use strict';
+
+  const STATUSES = {
+    played: 'играли',
+    planned: 'планируем',
+    dropped: 'бросили',
+  };
+  const TAB_ORDER = ['all', 'played', 'planned', 'dropped'];
+  const SORTS = ['added_desc', 'added_asc', 'name', 'rating', 'meta'];
+  const SORT_KEY = 'game-list:sort';
+  const PIN_KEY = 'game-list:pin';
+  let accessPin = '';
+
+  const SOURCE_LABELS = { steam: 'steam', epic: 'epic games', wiki: 'википедия' };
+  const SOURCE_SHORT = { steam: 'steam', epic: 'epic', wiki: 'вики' };
+  const SOURCE_TITLES = {
+    steam: 'Открыть в Steam',
+    epic: 'Открыть в Epic Games Store',
+    wiki: 'Открыть в Википедии',
+  };
+
+  // Общая версия. На GitHub Pages страница открывается напрямую и общается с
+  // Google-бэкендом через fetch на /exec (window.__GAS_API__). Старая ссылка
+  // Google Apps Script (страница в iframe-обёртке) использует google.script.run.
+  const GAS_RUN = (typeof google !== 'undefined' && google.script && google.script.run) ? google.script.run : null;
+  const GAS_API = (typeof window.__GAS_API__ === 'string' && window.__GAS_API__) || '';
+  const GAS = GAS_RUN || (GAS_API ? true : null);
+
+  const state = {
+    games: [],
+    activeStatus: 'all',
+    filter: '',
+    sort: 'added_desc',
+    results: [],
+    activeIndex: -1,
+    resultsQuery: '',
+    adding: false,
+    rev: null,
+    syncing: false,
+    shareUrl: '',
+    unlocked: false,
+  };
+
+  const $ = (sel) => document.querySelector(sel);
+
+  const els = {
+    stats: $('#stats'),
+    tabs: $('#status-tabs'),
+    body: $('#games-body'),
+    searchBox: $('#search-box'),
+    searchInput: $('#search-input'),
+    searchResults: $('#search-results'),
+    spinner: $('#search-spinner'),
+    filterInput: $('#filter-input'),
+    sortSelect: $('#sort-select'),
+    toasts: $('#toasts'),
+    modal: $('#modal'),
+    footnote: $('#footnote'),
+    shareBtn: $('#share-link'),
+    lockScreen: $('#lock-screen'),
+    lockForm: $('#lock-form'),
+    lockInput: $('#lock-input'),
+    lockError: $('#lock-error'),
+  };
+
+  /* --------------------------- Утилиты --------------------------- */
+
+  function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[ch]));
+  }
+
+  function plural(n, one, few, many) {
+    const n10 = n % 10;
+    const n100 = n % 100;
+    if (n10 === 1 && n100 !== 11) return one;
+    if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return few;
+    return many;
+  }
+
+  function rawGasFetch(name, args, keepalive = false) {
+    return fetch(GAS_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: name, args }),
+      redirect: 'follow',
+      cache: 'no-store',
+      keepalive,
+    });
+  }
+
+  /** Вызов серверной функции Google-бэкенда с промисами. */
+  function gasCall(name, ...args) {
+    if (GAS_RUN) {
+      return new Promise((resolve, reject) => {
+        GAS_RUN
+          .withSuccessHandler((res) => {
+            if (res && res.ok === false) {
+              const err = new Error(res.error || 'Ошибка сервера');
+              err.status = res.code || 500;
+              err.data = res;
+              reject(err);
+            } else {
+              resolve(res);
+            }
+          })
+          .withFailureHandler((err) => {
+            reject(new Error((err && err.message) || 'Ошибка сервера Google'));
+          })[name](...args);
+      });
+    }
+    return rawGasFetch(name, args).then((res) => res.text().then((text) => {
+      let data = null;
+      try { data = JSON.parse(text); } catch { /* не JSON — считаем ошибкой связи */ }
+      if (!data || typeof data !== 'object') throw new Error('Ошибка сервера Google');
+      if (data.ok === false) {
+        const err = new Error(data.error || 'Ошибка сервера');
+        err.status = data.code || 500;
+        err.data = data;
+        throw err;
+      }
+      return data;
+    })).catch((err) => {
+      if (err && err.status) throw err;
+      throw new Error('Нет связи с сервером Google');
+    });
+  }
+
+  /** Превращает путь API в вызов функции Apps Script. */
+  function gasApi(path, options = {}) {
+    const method = String(options.method || 'GET').toUpperCase();
+    const url = new URL(path, 'https://gas.local');
+    const body = options.body ? JSON.parse(options.body) : {};
+    if (method === 'GET' && url.pathname === '/api/games') return gasCall('getGames', accessPin);
+    if (method === 'GET' && url.pathname === '/api/search') return gasCall('searchGames', url.searchParams.get('q') || '', accessPin);
+    if (method === 'POST' && url.pathname === '/api/games') return gasCall('addGame', body, accessPin);
+    const m = url.pathname.match(/^\/api\/games\/([^/]+)$/);
+    if (m && method === 'PATCH') return gasCall('patchGame', decodeURIComponent(m[1]), body, accessPin);
+    if (m && method === 'DELETE') return gasCall('deleteGame', decodeURIComponent(m[1]), accessPin);
+    return Promise.reject(new Error('Неизвестный запрос'));
+  }
+
+  async function api(path, options = {}) {
+    if (GAS) return gasApi(path, options);
+    let res;
+    try {
+      res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...options });
+    } catch {
+      throw new Error('Нет связи с сервером. Проверьте, что он запущен.');
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(data.error || `Ошибка сервера (${res.status})`);
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    return data;
+  }
+
+  /** Запоминаем версию списка, чтобы не перерисовывать его без причины. */
+  function rememberRev(data) {
+    if (data && data.rev != null) state.rev = Number(data.rev);
+  }
+
+  function gameSource(game) {
+    return game.source || 'steam';
+  }
+
+  const STEAM_LIBRARY_BASE = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/';
+
+  /**
+   * Вертикальный постер (2:3): у Steam — библиотечная капсула 600x900,
+   * у Epic и Википедии — сохранённый постер (у старых записей — широкая обложка).
+   */
+  function posterSrc(obj) {
+    if (obj.poster) return obj.poster;
+    const src = obj.source || 'steam';
+    const appid = obj.appid != null && obj.appid !== '' ? obj.appid : (src === 'steam' ? obj.sourceId : '');
+    if (src === 'steam' && appid) return `${STEAM_LIBRARY_BASE}${encodeURIComponent(appid)}/library_600x900.jpg`;
+    if (src === 'epic' && obj.capsule) return obj.capsule;
+    return obj.cover || '';
+  }
+
+  /** Запасная широкая обложка — если постера у игры нет (старые игры Steam и т.п.). */
+  function posterFallback(obj) {
+    const poster = posterSrc(obj);
+    return obj.cover && obj.cover !== poster ? obj.cover : '';
+  }
+
+  function posterImgAttrs(obj) {
+    const fb = posterFallback(obj);
+    return `src="${esc(posterSrc(obj))}"${fb ? ` data-fallback="${esc(fb)}"` : ''}`;
+  }
+
+  function sameGame(game, item) {
+    return gameSource(game) === (item.source || 'steam') &&
+      String(game.sourceId != null ? game.sourceId : game.appid) ===
+        String(item.sourceId != null ? item.sourceId : item.appid);
+  }
+
+  function resultMeta(item) {
+    if (item.source === 'wiki') return 'википедия · вне лаунчеров';
+    const base = SOURCE_LABELS[item.source] || 'steam';
+    return item.metacritic ? `${base} · metacritic ${item.metacritic}` : base;
+  }
+
+  function toast(message, type = '', duration = 3200) {
+    const t = document.createElement('div');
+    t.className = 'toast' + (type ? ' ' + type : '');
+    t.textContent = message;
+    els.toasts.appendChild(t);
+    while (els.toasts.children.length > 4) els.toasts.firstElementChild.remove();
+    setTimeout(() => {
+      t.classList.add('out');
+      setTimeout(() => t.remove(), 260);
+    }, duration);
+  }
+
+  /** Убирает из HTML Steam потенциально опасные теги/атрибуты. */
+  function sanitizeHtml(html) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html || '';
+    tpl.content
+      .querySelectorAll('script,style,iframe,object,embed,link,meta,form,input,button,textarea,select')
+      .forEach((n) => n.remove());
+    tpl.content.querySelectorAll('*').forEach((n) => {
+      for (const attr of [...n.attributes]) {
+        const name = attr.name.toLowerCase();
+        const val = attr.value.replace(/\s+/g, '').toLowerCase();
+        if (name.startsWith('on') || val.includes('javascript:') || val.startsWith('data:text/html')) {
+          n.removeAttribute(attr.name);
+        }
+      }
+      if (n.tagName === 'A') {
+        n.setAttribute('target', '_blank');
+        n.setAttribute('rel', 'noopener noreferrer nofollow');
+      }
+    });
+    return tpl.innerHTML;
+  }
+
+  /* ---------------------------- Рендер ---------------------------- */
+
+  function metaBadge(score) {
+    if (!score) return '<span class="muted">n/a</span>';
+    const cls = score >= 75 ? 'good' : score >= 50 ? 'mid' : 'bad';
+    return `<span class="meta-badge ${cls}" title="оценка Metacritic">${esc(score)}</span>`;
+  }
+
+  function ratingHtml(game) {
+    const rating = Number(game.rating) || 0;
+    return `<span class="rating-box"><input class="rating-input" type="number" min="1" max="10" step="1" inputmode="numeric" value="${rating || ''}" placeholder="—" data-action="rating" aria-label="Наша оценка от 1 до 10"><span class="rating-max">/10</span></span>`;
+  }
+
+  function statusSelect(game) {
+    const options = Object.entries(STATUSES)
+      .map(([key, label]) => `<option value="${key}"${game.status === key ? ' selected' : ''}>${label}</option>`)
+      .join('');
+    return `<select class="status-select status-${esc(game.status)}" data-action="status" aria-label="Статус игры">${options}</select>`;
+  }
+
+  function rowHtml(game) {
+    const src = gameSource(game);
+    const devs = (game.developers || []).slice(0, 2).join(', ');
+    const genres = (game.genres || []).slice(0, 2)
+      .map((n) => `<span class="genre-chip">${esc(n)}</span>`).join('');
+    const srcTag = src === 'steam' ? '' : `<span class="game-src">${esc(SOURCE_SHORT[src] || src)}</span>`;
+    const pageUrl = game.pageUrl || game.steamUrl || '';
+    return `<tr class="game-row" data-id="${esc(game.id)}">
+      <td class="col-game">
+        <div class="game-cell">
+          <button type="button" class="cover-btn" data-action="open" title="Подробнее об игре" aria-label="Подробнее: ${esc(game.name)}">
+            <span class="cover-wrap${src === 'wiki' ? ' fit-contain' : ''}"><img class="cover-img" ${posterImgAttrs(game)} alt="" loading="lazy" referrerpolicy="no-referrer"></span>
+          </button>
+          <div class="game-info">
+            <button type="button" class="game-title" data-action="open">${esc(game.name)}</button>
+            <div class="game-sub">${[srcTag, devs ? `<span class="game-dev">${esc(devs)}</span>` : '', genres ? `<span class="genres">${genres}</span>` : ''].filter(Boolean).join('')}</div>
+          </div>
+        </div>
+      </td>
+      <td class="col-release">${esc(game.releaseDate) || '<span class="muted">n/a</span>'}</td>
+      <td class="col-meta">${metaBadge(game.metacritic)}</td>
+      <td class="col-rating">${ratingHtml(game)}</td>
+      <td class="col-status">${statusSelect(game)}</td>
+      <td class="col-note"><input class="note-input" type="text" data-action="note" value="${esc(game.note || '')}" placeholder="заметка: впечатления…" maxlength="300" aria-label="Заметка к игре ${esc(game.name)}"></td>
+      <td class="col-actions">
+        ${pageUrl ? `<a class="text-btn" href="${esc(pageUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(SOURCE_TITLES[src] || 'Открыть страницу игры')}" aria-label="${esc(SOURCE_TITLES[src] || 'Открыть страницу игры')}">${esc(SOURCE_SHORT[src] || 'ссылка')}</a>` : ''}
+        <button type="button" class="text-btn danger" data-action="delete" title="Удалить из списка" aria-label="Удалить ${esc(game.name)}">[x]</button>
+      </td>
+    </tr>`;
+  }
+
+  function emptyStateHtml() {
+    if (state.games.length === 0) {
+      return `<tr><td colspan="7" class="empty-cell"><div class="empty">
+        <div class="empty-icon">[ ]</div>
+        <h2>список пока пуст</h2>
+        <p>найди игру в поиске выше — steam, epic games или википедия (для игр вроде minecraft). обложка, жанры и описание загрузятся автоматически.</p>
+      </div></td></tr>`;
+    }
+    return `<tr><td colspan="7" class="empty-cell"><div class="empty">
+      <div class="empty-icon">[?]</div>
+      <h2>ничего не найдено</h2>
+      <p>в этом фильтре нет игр. переключи статус или сбрось фильтры.</p>
+      <button type="button" class="btn ghost" data-action="reset-filters">сбросить фильтры</button>
+    </div></td></tr>`;
+  }
+
+  function renderStats() {
+    const total = state.games.length;
+    const rated = state.games.filter((g) => Number(g.rating) > 0);
+    const avg = rated.length
+      ? (rated.reduce((sum, g) => sum + Number(g.rating), 0) / rated.length).toFixed(1)
+      : '—';
+    els.stats.innerHTML = `
+      <span class="stat-chip">игр: <b>${total}</b></span>
+      <span class="stat-chip">оценено: <b>${rated.length}</b></span>
+      <span class="stat-chip">ср. оценка: <b>${avg}</b></span>
+    `;
+  }
+
+  function renderTabs() {
+    els.tabs.innerHTML = TAB_ORDER.map((key) => {
+      const count = key === 'all'
+        ? state.games.length
+        : state.games.filter((g) => g.status === key).length;
+      const label = key === 'all' ? 'все' : STATUSES[key];
+      const active = state.activeStatus === key;
+      return `<button type="button" class="tab${active ? ' active' : ''}" role="tab" aria-selected="${active}" data-status="${key}">${label}<span class="count">${count}</span></button>`;
+    }).join('');
+  }
+
+  function visibleGames() {
+    const needle = state.filter.trim().toLowerCase();
+    const list = state.games.filter((g) => {
+      if (state.activeStatus !== 'all' && g.status !== state.activeStatus) return false;
+      if (needle && !String(g.name).toLowerCase().includes(needle)) return false;
+      return true;
+    });
+    const sorters = {
+      added_desc: (a, b) => String(b.addedAt).localeCompare(String(a.addedAt)),
+      added_asc: (a, b) => String(a.addedAt).localeCompare(String(b.addedAt)),
+      name: (a, b) => String(a.name).localeCompare(String(b.name), 'ru'),
+      rating: (a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || (Number(b.metacritic) || 0) - (Number(a.metacritic) || 0),
+      meta: (a, b) => (Number(b.metacritic) || 0) - (Number(a.metacritic) || 0) || (Number(b.rating) || 0) - (Number(a.rating) || 0),
+    };
+    return list.sort(sorters[state.sort] || sorters.added_desc);
+  }
+
+  function renderTable() {
+    const list = visibleGames();
+    els.body.innerHTML = list.length ? list.map(rowHtml).join('') : emptyStateHtml();
+  }
+
+  function renderAll() {
+    renderStats();
+    renderTabs();
+    renderTable();
+  }
+
+  /* ------------------- Совместный режим (Google) ------------------- */
+
+  let syncTimer = null;
+
+  function captureFocus() {
+    const el = document.activeElement;
+    if (!el || !els.body.contains(el)) return null;
+    const row = el.closest('tr[data-id]');
+    if (!row) return null;
+    const action = el.dataset.action || '';
+    if (!action) return null;
+    return {
+      id: row.dataset.id,
+      action,
+      start: typeof el.selectionStart === 'number' ? el.selectionStart : null,
+      end: typeof el.selectionEnd === 'number' ? el.selectionEnd : null,
+    };
+  }
+
+  function restoreFocus(saved) {
+    if (!saved) return;
+    const el = els.body.querySelector(`tr[data-id="${CSS.escape(saved.id)}"] [data-action="${saved.action}"]`);
+    if (!el) return;
+    try {
+      el.focus({ preventScroll: true });
+      if (saved.start != null && typeof el.setSelectionRange === 'function') {
+        el.setSelectionRange(saved.start, saved.end != null ? saved.end : saved.start);
+      }
+    } catch { /* ignore */ }
+  }
+
+  /** Подхватывает изменения, сделанные другим участником, не мешая печатать заметку. */
+  function applyRemoteGames(remote) {
+    if (!Array.isArray(remote)) return;
+    const localById = new Map(state.games.map((g) => [g.id, g]));
+    const merged = remote.map((g) => {
+      const local = localById.get(g.id);
+      // если заметка ещё не сохранилась — оставляем локальный текст
+      if (local && noteTimers.has(g.id)) return { ...g, note: local.note };
+      return g;
+    });
+    const signature = (list) => list.map((g) => [g.id, g.status, g.rating, g.note, g.addedAt, g.name]).join('|');
+    const changed = signature(merged) !== signature(state.games);
+    state.games = merged;
+    if (!changed) return;
+    const focus = captureFocus();
+    renderStats();
+    renderTabs();
+    renderTable();
+    restoreFocus(focus);
+    if (!els.modal.hidden) {
+      const id = els.modal.dataset.gameId;
+      if (!state.games.some((g) => g.id === id)) closeModal();
+    }
+  }
+
+  let syncStarted = false;
+
+  async function pullRemote(force = false) {
+    if (!GAS || state.syncing || state.adding || !state.unlocked) return;
+    state.syncing = true;
+    try {
+      const revData = await gasCall('getRev', accessPin);
+      const rev = Number(revData && revData.rev);
+      if (force || rev !== state.rev) {
+        const data = await gasCall('getGames', accessPin);
+        rememberRev(data);
+        if (data && data.shareUrl) state.shareUrl = String(data.shareUrl);
+        applyRemoteGames(data && data.games);
+      }
+    } catch (err) {
+      // пин-код поменяли или сессия устарела — просим войти заново
+      if (err && err.status === 403) {
+        state.unlocked = false;
+        accessPin = '';
+        savePin('');
+        showLock('введи пин-код заново');
+      }
+    } finally {
+      state.syncing = false;
+    }
+  }
+
+  function startSync() {
+    if (!GAS || syncStarted) return;
+    syncStarted = true;
+    clearInterval(syncTimer);
+    syncTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') pullRemote();
+    }, 4000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') pullRemote();
+    });
+    window.addEventListener('focus', () => pullRemote());
+  }
+
+  /* -------------------- Вход по пин-коду (Google-версия) -------------------- */
+
+  function readSavedPin() {
+    try { return localStorage.getItem(PIN_KEY) || ''; } catch { return ''; }
+  }
+
+  function savePin(pin) {
+    try {
+      if (pin) localStorage.setItem(PIN_KEY, pin);
+      else localStorage.removeItem(PIN_KEY);
+    } catch { /* ignore */ }
+  }
+
+  function showLock(message) {
+    if (!els.lockScreen) return;
+    els.lockScreen.hidden = false;
+    if (els.lockError) {
+      els.lockError.textContent = message || 'неверный пин-код';
+      els.lockError.hidden = !message;
+    }
+    if (els.lockInput) {
+      els.lockInput.value = '';
+      els.lockInput.disabled = false;
+      setTimeout(() => { try { els.lockInput.focus(); } catch { /* ignore */ } }, 60);
+    }
+  }
+
+  function hideLock() {
+    if (els.lockScreen) els.lockScreen.hidden = true;
+  }
+
+  function applyGamesData(data) {
+    state.games = Array.isArray(data && data.games) ? data.games : [];
+    rememberRev(data);
+    if (GAS) setupSharedUi(data && data.shareUrl);
+    renderAll();
+  }
+
+  async function unlockWithPin(pin) {
+    const candidate = String(pin == null ? '' : pin).trim();
+    if (!candidate) {
+      showLock('введи пин-код');
+      return false;
+    }
+    if (els.lockInput) els.lockInput.disabled = true;
+    if (els.lockForm) els.lockForm.classList.add('loading');
+    try {
+      const data = await gasCall('getGames', candidate);
+      accessPin = candidate;
+      savePin(candidate);
+      state.unlocked = true;
+      hideLock();
+      applyGamesData(data);
+      startSync();
+      return true;
+    } catch (err) {
+      if (err && err.status === 403) {
+        savePin('');
+        showLock('неверный пин-код');
+      } else {
+        showLock('нет связи с сервером, попробуй ещё раз');
+      }
+      return false;
+    } finally {
+      if (els.lockInput) els.lockInput.disabled = false;
+      if (els.lockForm) els.lockForm.classList.remove('loading');
+    }
+  }
+
+  if (els.lockForm) {
+    els.lockForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      unlockWithPin(els.lockInput ? els.lockInput.value : '');
+    });
+  }
+
+  function copyText(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+    return ok;
+  }
+
+  function setupSharedUi(shareUrl) {
+    if (!GAS) return;
+    // на GitHub Pages ссылкой для друга служит сама страница, а не /exec
+    if (GAS_API) state.shareUrl = location.href.split('#')[0];
+    else if (shareUrl) state.shareUrl = String(shareUrl);
+    if (els.footnote) {
+      const text = $('#footnote-text');
+      const html = '// обложки, описания и оценки — из steam, epic games и википедии. список хранится в google-облаке: изменения сразу видны всем, у кого есть ссылка и пин-код.';
+      if (text) text.innerHTML = html;
+      else els.footnote.innerHTML = html;
+    }
+    if (els.shareBtn) els.shareBtn.hidden = false;
+  }
+
+  if (els.shareBtn) {
+    els.shareBtn.addEventListener('click', async () => {
+      const url = state.shareUrl || location.href;
+      if (copyText(url)) {
+        toast('ссылка скопирована — отправь её другу');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        toast('ссылка скопирована — отправь её другу');
+      } catch {
+        window.prompt('Скопируй ссылку и отправь другу:', url);
+      }
+    });
+  }
+
+  /* ---------------------------- Поиск ----------------------------- */
+
+  let searchTimer = null;
+  let searchSeq = 0;
+
+  function setSearchLoading(loading) {
+    els.spinner.hidden = !loading;
+    els.searchBox.classList.toggle('loading', loading);
+  }
+
+  function showSearchMessage(text, isError = false) {
+    state.results = [];
+    state.activeIndex = -1;
+    els.searchResults.hidden = false;
+    els.searchResults.innerHTML = `<div class="search-msg${isError ? ' error' : ''}">${esc(text)}</div>`;
+  }
+
+  function hideResults() {
+    state.results = [];
+    state.activeIndex = -1;
+    state.resultsQuery = '';
+    els.searchResults.hidden = true;
+    els.searchResults.innerHTML = '';
+  }
+
+  function clearSearch() {
+    clearTimeout(searchTimer);
+    searchSeq++;
+    setSearchLoading(false);
+    hideResults();
+    els.searchInput.value = '';
+  }
+
+  function renderResults() {
+    if (!state.results.length) {
+      hideResults();
+      return;
+    }
+    els.searchResults.hidden = false;
+    els.searchResults.innerHTML = state.results.map((item, i) => {
+      const active = i === state.activeIndex;
+      const already = state.games.some((g) => sameGame(g, item));
+      return `<button type="button" class="result-item${active ? ' active' : ''}${already ? ' already' : ''}" role="option" aria-selected="${active}" data-index="${i}">
+        <span class="result-cover${item.source === 'wiki' ? ' fit-contain' : ''}"><img ${posterImgAttrs(item)} alt="" loading="lazy" referrerpolicy="no-referrer"></span>
+        <span class="result-info">
+          <span class="result-name">${esc(item.name)}</span>
+          <span class="result-meta">${esc(resultMeta(item))}</span>
+        </span>
+        <span class="result-add">${already ? 'уже в списке' : '+ добавить'}</span>
+      </button>`;
+    }).join('');
+    const activeEl = els.searchResults.querySelector('.result-item.active');
+    if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+  }
+
+  async function doSearch(query) {
+    const seq = ++searchSeq;
+    setSearchLoading(true);
+    try {
+      const data = await api(`/api/search?q=${encodeURIComponent(query)}`);
+      if (seq !== searchSeq) return;
+      state.results = Array.isArray(data.items) ? data.items : [];
+      state.resultsQuery = query;
+      state.activeIndex = state.results.length ? 0 : -1;
+      if (state.results.length) renderResults();
+      else showSearchMessage('ничего не нашлось. попробуй другое название.');
+    } catch (err) {
+      if (seq !== searchSeq) return;
+      showSearchMessage(err.message || 'не удалось выполнить поиск', true);
+    } finally {
+      if (seq === searchSeq) setSearchLoading(false);
+    }
+  }
+
+  function pickResult(item) {
+    if (!item || state.adding) return;
+    const existing = state.games.find((g) => sameGame(g, item));
+    if (existing) {
+      toast(`«${existing.name}» уже в списке`);
+      clearSearch();
+      focusRow(existing.id);
+      return;
+    }
+    addGame(item);
+  }
+
+  function focusRow(id) {
+    if (!id) return;
+    requestAnimationFrame(() => {
+      const row = els.body.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+      if (!row) return;
+      row.classList.add('flash');
+      row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      setTimeout(() => row.classList.remove('flash'), 2500);
+    });
+  }
+
+  async function addGame(item) {
+    if (state.adding) return;
+    state.adding = true;
+    setSearchLoading(true);
+    try {
+      const data = await api('/api/games', {
+        method: 'POST',
+        body: JSON.stringify({
+          source: item.source || 'steam',
+          sourceId: item.sourceId != null ? item.sourceId : String(item.appid),
+          appid: item.appid,
+          name: item.name,
+          cover: item.cover,
+        }),
+      });
+      rememberRev(data);
+      state.games.push(data.game);
+      clearSearch();
+      state.activeStatus = 'all';
+      state.filter = '';
+      els.filterInput.value = '';
+      renderAll();
+      focusRow(data.game.id);
+      toast(`«${data.game.name}» добавлена в список`, 'success');
+    } catch (err) {
+      if (err.status === 409) {
+        const game = err.data && err.data.game;
+        if (game && !state.games.some((g) => g.id === game.id)) {
+          state.games.push(game);
+          renderAll();
+        }
+        toast(game ? `«${game.name}» уже в списке` : 'Эта игра уже в списке');
+        clearSearch();
+        if (game) focusRow(game.id);
+      } else {
+        toast(err.message || 'Не удалось добавить игру', 'error', 4500);
+      }
+    } finally {
+      state.adding = false;
+      setSearchLoading(false);
+    }
+  }
+
+  /* ------------------------ Изменение списка ----------------------- */
+
+  function updateRowRating(game) {
+    const row = els.body.querySelector(`tr[data-id="${CSS.escape(game.id)}"]`);
+    if (!row) return;
+    const input = row.querySelector('.rating-input');
+    if (input) input.value = Number(game.rating) ? String(game.rating) : '';
+  }
+
+  async function setRating(game, rawValue, inputEl) {
+    const prev = Number(game.rating) || 0;
+    let rating;
+    if (rawValue === '') {
+      rating = 0;
+    } else {
+      const num = Number(rawValue);
+      if (!Number.isFinite(num)) {
+        if (inputEl) inputEl.value = prev ? String(prev) : '';
+        toast('оценка — число от 1 до 10', 'error');
+        return;
+      }
+      rating = Math.min(10, Math.max(0, Math.round(num)));
+    }
+    if (inputEl) inputEl.value = rating ? String(rating) : '';
+    if (rating === prev) return;
+
+    game.rating = rating;
+    renderStats();
+    try {
+      const data = await api(`/api/games/${encodeURIComponent(game.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ rating }),
+      });
+      if (game.rating === rating) game.rating = Number(data.game.rating) || 0;
+      rememberRev(data);
+      updateRowRating(game);
+      renderStats();
+    } catch (err) {
+      game.rating = prev;
+      updateRowRating(game);
+      renderStats();
+      toast(err.message || 'Не удалось сохранить оценку', 'error');
+    }
+  }
+
+  function applyStatusClass(select, status) {
+    select.className = `status-select status-${status}`;
+  }
+
+  async function changeStatus(game, status, selectEl) {
+    const prev = game.status;
+    if (!STATUSES[status] || status === prev) return;
+    game.status = status;
+    applyStatusClass(selectEl, status);
+    renderStats();
+    renderTabs();
+
+    const leavesTab = state.activeStatus !== 'all' && state.activeStatus !== status;
+    if (leavesTab) {
+      const row = selectEl.closest('tr[data-id]');
+      if (row) {
+        row.style.transition = 'opacity .18s';
+        row.style.opacity = '0';
+        setTimeout(() => renderTable(), 190);
+      }
+    }
+
+    try {
+      const data = await api(`/api/games/${encodeURIComponent(game.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      });
+      if (game.status === status) game.status = data.game.status;
+      rememberRev(data);
+    } catch (err) {
+      game.status = prev;
+      renderAll();
+      toast(err.message || 'Не удалось изменить статус', 'error');
+    }
+  }
+
+  const noteTimers = new Map();
+
+  function scheduleNoteSave(id) {
+    clearTimeout(noteTimers.get(id));
+    noteTimers.set(id, setTimeout(() => saveNote(id), 600));
+  }
+
+  function flushNoteSave(id) {
+    if (!id || !noteTimers.has(id)) return;
+    clearTimeout(noteTimers.get(id));
+    noteTimers.delete(id);
+    saveNote(id);
+  }
+
+  async function saveNote(id) {
+    noteTimers.delete(id);
+    const game = state.games.find((g) => g.id === id);
+    if (!game) return;
+    const note = game.note;
+    try {
+      const data = await api(`/api/games/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ note }),
+      });
+      if (game.note === note) game.note = data.game.note;
+      rememberRev(data);
+      const input = els.body.querySelector(`tr[data-id="${CSS.escape(id)}"] .note-input`);
+      if (input && input.value === note) input.classList.remove('dirty');
+    } catch (err) {
+      toast(`Заметка не сохранилась: ${err.message}`, 'error', 4000);
+    }
+  }
+
+  async function removeGame(game) {
+    try {
+      const data = await api(`/api/games/${encodeURIComponent(game.id)}`, { method: 'DELETE' });
+      rememberRev(data);
+      clearTimeout(noteTimers.get(game.id));
+      noteTimers.delete(game.id);
+      state.games = state.games.filter((g) => g.id !== game.id);
+      renderAll();
+      toast(`«${game.name}» удалена из списка`, 'success');
+      return true;
+    } catch (err) {
+      toast(err.message || 'Не удалось удалить игру', 'error');
+      return false;
+    }
+  }
+
+  async function deleteGame(game) {
+    if (!window.confirm(`Удалить «${game.name}» из списка?`)) return false;
+    return removeGame(game);
+  }
+
+  function resetFilters() {
+    state.activeStatus = 'all';
+    state.filter = '';
+    els.filterInput.value = '';
+    renderTabs();
+    renderTable();
+  }
+
+  /* ---------------------------- Модалка ---------------------------- */
+
+  let shotOverlay = null;
+
+  function closeShot() {
+    if (shotOverlay) {
+      shotOverlay.remove();
+      shotOverlay = null;
+    }
+  }
+
+  function openShot(src) {
+    closeShot();
+    shotOverlay = document.createElement('div');
+    shotOverlay.className = 'shot-overlay';
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = 'Скриншот из игры';
+    img.referrerPolicy = 'no-referrer';
+    shotOverlay.appendChild(img);
+    shotOverlay.addEventListener('click', closeShot);
+    document.body.appendChild(shotOverlay);
+  }
+
+  function closeModal() {
+    els.modal.hidden = true;
+    els.modal.innerHTML = '';
+    delete els.modal.dataset.gameId;
+    document.body.classList.remove('modal-open');
+    closeShot();
+  }
+
+  function openModal(game) {
+    const source = gameSource(game);
+    const devs = (game.developers || []).join(', ');
+    const pubs = (game.publishers || []).filter((p) => !(game.developers || []).includes(p)).join(', ');
+    const subParts = [devs, pubs, game.releaseDate].filter(Boolean);
+    const shortDesc = sanitizeHtml(game.shortDescription || '');
+    const about = sanitizeHtml(game.aboutTheGame || '');
+    const thumbs = game.screenshots || [];
+    const fulls = game.screenshotsFull || [];
+    const shots = thumbs.map((thumb, i) => `<button type="button" data-shot="${esc(fulls[i] || thumb)}" aria-label="Открыть скриншот ${i + 1}"><img src="${esc(thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('');
+    const tags = [
+      ...(game.genres || []).map((g) => `<span class="modal-tag genre">${esc(g)}</span>`),
+      `<span class="modal-tag">источник: ${esc(SOURCE_LABELS[source] || source)}</span>`,
+      `<span class="modal-tag">статус: ${esc(STATUSES[game.status] || '—')}</span>`,
+      `<span class="modal-tag">наша оценка: ${game.rating ? esc(game.rating) + '/10' : '—'}</span>`,
+    ].join('');
+    const pageUrl = game.pageUrl || game.steamUrl || '';
+    const openLabel = source === 'steam'
+      ? 'открыть в steam ↗'
+      : source === 'epic'
+        ? 'открыть в epic games ↗'
+        : 'открыть в википедии ↗';
+
+    els.modal.dataset.gameId = game.id;
+    els.modal.innerHTML = `<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" class="modal-close" data-close aria-label="Закрыть">[x]</button>
+      <div class="modal-body">
+        <div class="modal-top">
+          <div class="modal-poster${source === 'wiki' ? ' fit-contain' : ''}"><img class="modal-cover" ${posterImgAttrs(game)} alt="Обложка игры ${esc(game.name)}" referrerpolicy="no-referrer"></div>
+          <div class="modal-main">
+            <div class="modal-head">
+              <div>
+                <h2 id="modal-title">${esc(game.name)}</h2>
+                ${subParts.length ? `<p class="modal-sub">${esc(subParts.join(' · '))}</p>` : ''}
+              </div>
+              ${metaBadge(game.metacritic)}
+            </div>
+            <div class="modal-tags">${tags}</div>
+            ${shortDesc ? `<div class="modal-desc">${shortDesc}</div>` : '<p class="modal-desc muted">описание пока недоступно.</p>'}
+          </div>
+        </div>
+        ${about ? `<details class="modal-more"><summary>подробное описание</summary><div class="modal-desc">${about}</div></details>` : ''}
+        ${shots ? `<div class="modal-shots">${shots}</div>` : ''}
+        <div class="modal-actions">
+          ${pageUrl ? `<a class="btn primary" href="${esc(pageUrl)}" target="_blank" rel="noopener noreferrer">${openLabel}</a>` : ''}
+          <button type="button" class="btn danger" data-action="delete-modal">удалить из списка</button>
+        </div>
+      </div>
+    </div>`;
+    els.modal.hidden = false;
+    document.body.classList.add('modal-open');
+    els.modal.scrollTop = 0;
+  }
+
+  /* ---------------------------- События ---------------------------- */
+
+  // битые обложки: сначала пробуем запасную картинку, потом помечаем «no poster»
+  function swapToFallback(img) {
+    const fb = img.dataset.fallback;
+    if (fb && img.getAttribute('src') !== fb) {
+      img.removeAttribute('data-fallback');
+      img.src = fb;
+      // вместо вертикального постера пришла широкая обложка — показываем её целиком, без обрезки
+      const box = img.closest('.cover-wrap, .result-cover, .modal-poster');
+      if (box) box.classList.add('fallback');
+      return true;
+    }
+    return false;
+  }
+
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    if (swapToFallback(img)) return;
+    if (img.classList.contains('cover-img')) img.closest('.cover-wrap')?.classList.add('broken');
+    else if (img.closest('.result-cover')) img.closest('.result-cover').classList.add('broken');
+    else if (img.classList.contains('modal-cover')) img.closest('.modal-poster')?.classList.add('broken');
+  }, true);
+
+  // поиск: ввод
+  els.searchInput.addEventListener('input', () => {
+    const q = els.searchInput.value.trim();
+    clearTimeout(searchTimer);
+    if (q.length < 2) {
+      searchSeq++;
+      setSearchLoading(false);
+      hideResults();
+      return;
+    }
+    searchTimer = setTimeout(() => {
+      if (els.searchInput.value.trim() === q) doSearch(q);
+    }, 350);
+  });
+
+  // поиск: клавиатура
+  els.searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!state.results.length) return;
+      e.preventDefault();
+      const n = state.results.length;
+      state.activeIndex = (state.activeIndex + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
+      renderResults();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const q = els.searchInput.value.trim();
+      if (q.length < 2) return;
+      clearTimeout(searchTimer);
+      if (state.resultsQuery !== q) {
+        doSearch(q);
+        return;
+      }
+      pickResult(state.results[state.activeIndex]);
+    } else if (e.key === 'Escape') {
+      hideResults();
+    }
+  });
+
+  // закрытие выпадашки поиска кликом вне неё
+  document.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.search-wrap')) hideResults();
+  });
+
+  // поиск: выбор результата
+  els.searchResults.addEventListener('click', (e) => {
+    const btn = e.target.closest('.result-item');
+    if (!btn) return;
+    const item = state.results[Number(btn.dataset.index)];
+    if (item) pickResult(item);
+  });
+
+  els.searchResults.addEventListener('mousemove', (e) => {
+    const btn = e.target.closest('.result-item');
+    if (!btn) return;
+    const idx = Number(btn.dataset.index);
+    if (idx === state.activeIndex) return;
+    state.activeIndex = idx;
+    els.searchResults.querySelectorAll('.result-item').forEach((b) => {
+      const on = Number(b.dataset.index) === idx;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+  });
+
+  // вкладки статусов
+  els.tabs.addEventListener('click', (e) => {
+    const tab = e.target.closest('.tab');
+    if (!tab) return;
+    state.activeStatus = tab.dataset.status;
+    renderTabs();
+    renderTable();
+  });
+
+  // фильтр по названию
+  els.filterInput.addEventListener('input', () => {
+    state.filter = els.filterInput.value;
+    renderTable();
+  });
+
+  // сортировка
+  els.sortSelect.addEventListener('change', () => {
+    state.sort = SORTS.includes(els.sortSelect.value) ? els.sortSelect.value : 'added_desc';
+    try { localStorage.setItem(SORT_KEY, state.sort); } catch { /* ignore */ }
+    renderTable();
+  });
+
+  // таблица: клики
+  els.body.addEventListener('click', (e) => {
+    const actionEl = e.target.closest('[data-action]');
+    if (!actionEl || !els.body.contains(actionEl)) return;
+    if (actionEl.dataset.action === 'reset-filters') {
+      resetFilters();
+      return;
+    }
+    const row = actionEl.closest('tr[data-id]');
+    if (!row) return;
+    const game = state.games.find((g) => g.id === row.dataset.id);
+    if (!game) return;
+    switch (actionEl.dataset.action) {
+      case 'open': openModal(game); break;
+      case 'delete': deleteGame(game); break;
+      default: break;
+    }
+  });
+
+  // оценка: цифра сохраняется при вводе (Enter / потеря фокуса)
+  els.body.addEventListener('change', (e) => {
+    const ratingInput = e.target.closest('.rating-input');
+    if (!ratingInput) return;
+    const row = ratingInput.closest('tr[data-id]');
+    const game = state.games.find((g) => g.id === row?.dataset.id);
+    if (!game) return;
+    if (ratingInput.value.trim() !== '') {
+      const num = Number(ratingInput.value);
+      if (Number.isFinite(num) && (num < 1 || num > 10)) ratingInput.value = String(Math.min(10, Math.max(0, Math.round(num))) || '');
+    }
+    setRating(game, ratingInput.value.trim(), ratingInput);
+  });
+
+  els.body.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.classList.contains('rating-input')) {
+      e.preventDefault();
+      e.target.blur();
+    }
+  });
+
+  // таблица: смена статуса
+  els.body.addEventListener('change', (e) => {
+    const select = e.target.closest('.status-select');
+    if (!select) return;
+    const row = select.closest('tr[data-id]');
+    const game = state.games.find((g) => g.id === row?.dataset.id);
+    if (game) changeStatus(game, select.value, select);
+  });
+
+  // таблица: заметки
+  els.body.addEventListener('input', (e) => {
+    const input = e.target.closest('.note-input');
+    if (!input) return;
+    const row = input.closest('tr[data-id]');
+    const game = state.games.find((g) => g.id === row?.dataset.id);
+    if (!game) return;
+    game.note = input.value;
+    input.classList.add('dirty');
+    scheduleNoteSave(game.id);
+  });
+
+  els.body.addEventListener('focusout', (e) => {
+    const input = e.target.closest('.note-input');
+    if (!input || !input.classList.contains('dirty')) return;
+    const row = input.closest('tr[data-id]');
+    if (row) flushNoteSave(row.dataset.id);
+  });
+
+  // модалка
+  els.modal.addEventListener('click', async (e) => {
+    if (e.target === els.modal) { closeModal(); return; }
+    if (e.target.closest('[data-close]')) { closeModal(); return; }
+    const shot = e.target.closest('[data-shot]');
+    if (shot) { openShot(shot.dataset.shot); return; }
+    const del = e.target.closest('[data-action="delete-modal"]');
+    if (del) {
+      const game = state.games.find((g) => g.id === els.modal.dataset.gameId);
+      if (!game) return;
+      if (!window.confirm(`Удалить «${game.name}» из списка?`)) return;
+      const ok = await removeGame(game);
+      if (ok) closeModal();
+    }
+  });
+
+  // Esc для модалки и скриншота
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (shotOverlay) { closeShot(); return; }
+    if (!els.modal.hidden) closeModal();
+  });
+
+  // сохранить заметку при уходе со страницы
+  window.addEventListener('pagehide', () => {
+    for (const [id, timer] of noteTimers) {
+      clearTimeout(timer);
+      noteTimers.delete(id);
+      const game = state.games.find((g) => g.id === id);
+      if (!game) continue;
+      if (GAS) {
+        try {
+          if (GAS_RUN) GAS_RUN.withFailureHandler(() => {}).patchGame(id, { note: game.note }, accessPin);
+          else rawGasFetch('patchGame', [id, { note: game.note }, accessPin], true);
+        } catch { /* ignore */ }
+        continue;
+      }
+      try {
+        fetch(`/api/games/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ note: game.note }),
+          keepalive: true,
+        });
+      } catch { /* ignore */ }
+    }
+  });
+
+  /* ------------ Защита от «отскока» обёртки на телефоне -------------- */
+
+  // В Google-версии страница живёт в iframe на script.google.com. На iOS/Safari
+  // свайп на краю списка или вбок уходит в родительскую страницу — она
+  // пружинит, и по краям появляются белые полосы. Гасим такие жесты внутри
+  // нашего документа: прокручивается только .page-scroll (и модалка/поиск).
+  // Обёртка Google не сжимается уже ~369px из-за синей плашки, поэтому на
+  // телефонах шириной 320–360px iframe шире экрана. Подгоняем ширину страницы
+  // под реальную ширину экрана, чтобы справа ничего не обрезалось.
+  function fitWrapperOverflow() {
+    if (!GAS) return;
+    const sw = Math.round((window.screen && window.screen.width) || 0);
+    const iw = Math.round(window.innerWidth || 0);
+    const narrow = sw >= 280 && iw > sw + 1 && iw - sw <= 90 && iw <= 520;
+    document.documentElement.classList.toggle('gas-narrow', narrow);
+    if (narrow) document.documentElement.style.setProperty('--visible-w', sw + 'px');
+    else document.documentElement.style.removeProperty('--visible-w');
+  }
+
+  function installTouchGuards() {
+    const scroller = document.getElementById('page-scroll');
+    if (!scroller) return;
+    fitWrapperOverflow();
+    window.addEventListener('resize', fitWrapperOverflow);
+    window.addEventListener('orientationchange', fitWrapperOverflow);
+    if (typeof ResizeObserver !== 'undefined') {
+      try { new ResizeObserver(fitWrapperOverflow).observe(document.documentElement); } catch { /* ignore */ }
+    }
+    const isFormField = (el) => !!(el && el.closest && el.closest('input, textarea, select'));
+    let sx = 0;
+    let sy = 0;
+    let axis = '';
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) { axis = 'multi'; return; }
+      const t = e.touches[0];
+      sx = t.clientX; sy = t.clientY; axis = '';
+    }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+      if (e.touches.length !== 1 || axis === 'multi') return;
+      const t = e.touches[0];
+      const dx = t.clientX - sx;
+      const dy = t.clientY - sy;
+      if (!axis) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      }
+      if (axis === 'x') {
+        if (!isFormField(e.target)) e.preventDefault();
+        return;
+      }
+      if (window.matchMedia('(min-width: 1181px)').matches || isFormField(e.target)) return;
+      const box = (!els.modal.hidden ? els.modal : scroller);
+      if (box.scrollHeight <= box.clientHeight + 1) { e.preventDefault(); return; }
+      const atTop = box.scrollTop <= 0;
+      const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 1;
+      if ((atTop && dy > 0) || (atBottom && dy < 0)) e.preventDefault();
+    }, { passive: false });
+  }
+
+  /* ----------------------------- Старт ----------------------------- */
+
+  async function init() {
+    try {
+      const savedSort = localStorage.getItem(SORT_KEY);
+      if (savedSort && SORTS.includes(savedSort)) state.sort = savedSort;
+    } catch { /* ignore */ }
+    els.sortSelect.value = state.sort;
+
+    if (GAS) {
+      // совместный список закрыт пин-кодом; спрашиваем его один раз в браузере
+      if (!GAS_API) installTouchGuards();
+      const saved = readSavedPin();
+      if (saved) {
+        const ok = await unlockWithPin(saved);
+        if (ok) return;
+        return;
+      }
+      showLock();
+      return;
+    }
+    try {
+      const data = await api('/api/games');
+      state.games = Array.isArray(data.games) ? data.games : [];
+      rememberRev(data);
+    } catch (err) {
+      toast(err.message || 'Не удалось загрузить список', 'error', 5000);
+    }
+    renderAll();
+  }
+
+  init();
+})();
+
+  </script>
+</body>
+</html>
